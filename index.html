@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>TOUKA | Plataforma de Segurança, Minigames & Premiações</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0a0c, #000000);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.55;
+        }
+
+        .glass-container {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(6, 6, 10, 0.5);
+            backdrop-filter: blur(14px);
+            border-radius: 2.5rem;
+            border: 1px solid rgba(220, 38, 38, 0.35);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), 0 0 35px rgba(220, 0, 0, 0.2);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .touka-header {
+            padding: 1.2rem 2.2rem;
+            border-bottom: 1px solid rgba(220, 60, 60, 0.35);
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: baseline;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .logo-area:hover { opacity: 0.85; }
+
+        .logo {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFFFFF 0%, #ff5e5e 85%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 18px rgba(255, 0, 0, 0.4);
+        }
+
+        .badge-header {
+            background: linear-gradient(135deg, #1a1a2a, #0f0f1a);
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #ff9999;
+            border-left: 2px solid #ff3333;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 0.8rem;
+        }
+        .nav-btn {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid #dc2626;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            color: #ffbbbb;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .nav-btn:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        .main-content {
+            padding: 2.5rem 2.2rem 2.8rem;
+            transition: all 0.4s ease;
+            min-height: 550px;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        .feature-card {
+            background: rgba(15, 15, 22, 0.8);
+            backdrop-filter: blur(8px);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid rgba(255, 80, 80, 0.25);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .feature-card:hover {
+            transform: translateY(-6px);
+            border-color: #ff4d4d;
+            box-shadow: 0 15px 30px rgba(220,0,0,0.3);
+        }
+        .card-icon { font-size: 2.3rem; margin-bottom: 0.8rem; }
+        .feature-card h3 { color: #fff; margin-bottom: 0.5rem; }
+        .feature-card p { color: #b0b0c0; font-size: 0.85rem; line-height: 1.4; }
+        .card-detail {
+            margin-top: 0.8rem;
+            font-size: 0.75rem;
+            color: #ff8888;
+            display: block;
+        }
+
+        /* Modal de Informação */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+ backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: #0f0f17;
+            border: 1px solid #dc2626;
+            border-radius: 2rem;
+            max-width: 400px;
+            width: 90%;
+            padding: 2rem;
+            text-align: center;
+            color: white;
+            box-shadow: 0 0 50px rgba(220,0,0,0.5);
+        }
+        .modal-content h3 { font-size: 1.8rem; margin-bottom: 1rem; color: #ff6666; }
+        .modal-content p { line-height: 1.5; margin-bottom: 1.5rem; color: #ccc; }
+        .close-modal {
+            background: #dc2626;
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Minigames Area */
+        .minigames-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+        .game-card {
+            background: rgba(0,0,0,0.6);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            width: 280px;
+            text-align: center;
+            border: 1px solid #ff4d4d;
+        }
+        .game-card h3 { color: #ff8888; margin-bottom: 1rem; }
+        .ttt-board {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            gap: 8px;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+        .ttt-cell {
+            width: 70px;
+            height: 70px;
+            background: #1e1e2a;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 1px solid #ff6666;
+            color: white;
+        }
+        .ttt-cell:hover { background: #dc2626; }
+        .game-btn {
+            background: #dc2626;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            color: white;
+            margin-top: 0.5rem;
+            cursor: pointer;
+        }
+        .roulette-wheel {
+            width: 100%;
+            height: 100px;
+            background: radial-gradient(circle, #2a0a0a, #0a0505);
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 1rem 0;
+            border: 2px solid gold;
+        }
+        .prize-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: gold;
+        }
+        .reward-area {
+            margin-top: 1.5rem;
+            background: #00000066;
+            padding: 1rem;
+            border-radius: 1rem;
+            text-align: center;
+        }
+
+        .terms-area {
+            margin: 1.5rem 0;
+            background: rgba(0,0,0,0.4);
+            padding: 1rem;
+            border-radius: 1rem;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            color: #ddd;
+            margin: 0.7rem 0;
+        }
+        .btn-continuar {
+            background: linear-gradient(90deg, #9b2c2c, #dc2626);
+            width: 100%;
+            padding: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 2rem;
+            color: white;
+            cursor: pointer;
+        }
+        .btn-continuar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .loading-screen, .success-area { text-align: center; padding: 2rem; }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(220,60,60,0.3);
+            border-top: 3px solid #ff4d4d;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        .progress-bar-bg {
+            width: 80%;
+            height: 6px;
+            background: #2a2a2f;
+            border-radius: 20px;
+            margin: 1rem auto;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #ff3a3a;
+        }
+        .verification-badge {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #1f6d2e60, #0a2f1a);
+            border-radius: 50%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #27d86c;
+        }
+        .badge-symbol { font-size: 3rem; color: #4ade80; }
+        .success-title { font-size: 1.8rem; margin: 1rem 0; color: white; }
+        .double-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid #dc2626;
+            padding: 0.8rem 1.5rem;
+            border-radius: 2rem;
+            color: white;
+            text-decoration: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hide-step { display: none; }
+        .show-step { display: block; animation: fadeScaleUp 0.4s ease; }
+        @keyframes fadeScaleUp { from { opacity: 0; transform: scale(0.96);} to { opacity: 1; transform: scale(1);} }
+
+        @media (max-width: 700px) {
+            .main-content { padding: 1.2rem; }
+            .ttt-board { grid-template-columns: repeat(3, 60px); }
+            .ttt-cell { width: 60px; height: 60px; font-size: 1.5rem; }
+        }
+        .music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #000000aa;
+            backdrop-filter: blur(8px);
+            padding: 8px 16px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.8rem;
+            z-index: 99;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+<div class="music-control" id="musicIndicator">🎵 TOUKA AMBIENT • ATIVO</div>
+
+<div class="glass-container">
+    <div class="touka-header">
+        <div class="logo-area" id="homeLogoBtn">
+            <span class="logo">TOUKA</span>
+            <span class="badge-header">v5.0 · MINIGAMES + PREMIAÇÃO</span>
+        </div>
+        <div class="nav-buttons">
+            <button class="nav-btn" id="backToWelcomeBtn">◀ INÍCIO</button>
+        </div>
+    </div>
+    <div class="main-content" id="appContainer">
+        <!-- ETAPA 1: BEM-VINDO + CARDS + CHECKBOX + MINIGAMES -->
+        <div id="stepWelcome">
+            <h1 style="color:white; font-size:1.8rem;">Sistema de Segurança & Entretenimento</h1>
+            <p style="color:#bbb;">Moderação avançada, anti-raid, minigames, premiações e muito mais.</p>
+            
+            <div class="cards-grid">
+                <div class="feature-card" data-info="🛡️ SISTEMA DE MODERAÇÃO: Controle total com logs, warns, muten automático, e detecção de linguagem ofensiva. Proteção 24/7.">
+                    <div class="card-icon">🛡️</div>
+                    <h3>Moderação</h3>
+                    <p>Logs avançados, sistema de warns, muten automático.</p>
+                    <span class="card-detail">🔍 Clique para detalhes</span>
+                </div>
+                <div class="feature-card" data-info="⚡ ANTI-RAID: Detecta ataques em massa, bloqueia entrada repentina, modo lockdown automático, verificação por CAPTCHA e whitelist inteligente.">
+                    <div class="card-icon">⚡🔥</div>
+                    <h3>Anti-Raid Pro</h3>
+                    <p>Bloqueio de raids, captcha adaptativo, IA antibot.</p>
+                    <span class="card-detail">🛡️ Proteção máxima</span>
+                </div>
+                <div class="feature-card" data-info="🎫 GERENCIAMENTO DE TICKETS: Sistema completo de tickets com categorias, logs, atribuição de equipe e respostas automáticas.">
+                    <div class="card-icon">🎫</div>
+                    <h3>Tickets</h3>
+                    <p>Suporte organizado com transcrições e SLA.</p>
+                    <span class="card-detail">📩 Clique + info</span>
+                </div>
+                <div class="feature-card" data-info="🤖 AUTOMAÇÕES: Boas-vindas personalizadas, autorole dinâmico, avisos automáticos, comandos de moderação silenciosa.">
+                    <div class="card-icon">🤖</div>
+                    <h3>Automações</h3>
+                    <p>Welcome, autorole, comandos automáticos.</p>
+                    <span class="card-detail">⚙️ Inteligente</span>
+                </div>
+                <div class="feature-card" data-info="🎮 MINIGAMES + PREMIAÇÃO: Jogue Jogo da Velha, Gire a Roleta e ganhe prêmios virtuais! Recompensas exclusivas para membros.">
+                    <div class="card-icon">🎮🏆</div>
+                    <h3>Minigames & Premiação</h3>
+                    <p>Jogue, divirta-se e ganhe prêmios!</p>
+                    <span class="card-detail">✨ Recompensas incríveis</span>
+                </div>
+                <div class="feature-card" data-info="🔐 VERIFICAÇÃO 2 ETAPAS: Segurança extra com verificação por e-mail/captcha e sistema de confiança.">
+                    <div class="card-icon">🔐</div>
+                    <h3>Verificação Segura</h3>
+                    <p>Proteção contra contas falsas.</p>
+                    <span class="card-detail">✅ + Segurança</span>
+                </div>
+            </div>
+
+            <!-- MINIGAMES E PREMIAÇÃO -->
+            <div style="background:#00000066; border-radius:1.8rem; padding:1.2rem; margin:1rem 0;">
+                <h2 style="color:#ff8888; text-align:center;">🎮 ÁREA DE MINIGAMES & PREMIAÇÃO 🎁</h2>
+                <div class="minigames-area">
+                    <!-- JOGO DA VELHA -->
+                    <div class="game-card">
+                        <h3>❌ JOGO DA VELHA ⭕</h3>
+                        <div class="ttt-board" id="tttBoard">
+                            <!-- 9 cells via JS -->
+                        </div>
+                        <div id="tttStatus" style="margin:8px; color:#ffaaaa;">Sua vez!</div>
+                        <button class="game-btn" id="resetTTT">Reiniciar Jogo</button>
+                        <div id="tttReward" style="margin-top:8px; font-size:0.8rem; color:gold;"></div>
+                    </div>
+                    <!-- ROLETA DE PRÊMIOS -->
+                    <div class="game-card">
+                        <h3>🎡 ROLETA DE PRÊMIOS 🎡</h3>
+                        <div class="roulette-wheel" id="rouletteWheel">🎁 CLIQUE</div>
+                        <button class="game-btn" id="spinRoulette">GIRAR ROLETA</button>
+                        <div id="rouletteResult" class="prize-display" style="margin-top:12px;">Prêmio: --</div>
+                        <div id="totalPoints" style="margin-top:8px; background:#220000; border-radius:20px; padding:6px;">🏆 Pontuação Total: <span id="pointsValue">0</span></div>
+                    </div>
+                </div>
+                <div class="reward-area">
+                    <p>⭐ Cada vitória no Jogo da Velha: +5 pontos | Roleta: prêmios de 1 a 20 pontos aleatórios + prêmios especiais! ⭐</p>
+                </div>
+            </div>
+
+            <div class="terms-area">
+                <label class="checkbox-item"><input type="checkbox" id="termsCheckbox"> <span>Li e concordo com os Termos de Uso e Políticas de Segurança</span></label>
+                <label class="checkbox-item"><input type="checkbox" id="guidelinesCheckbox"> <span>Concordo com as Diretrizes da Plataforma e Regras de Minigames</span></label>
+            </div>
+            <button id="continueBtn" class="btn-continuar" disabled>CONTINUAR VERIFICAÇÃO →</button>
+        </div>
+
+        <!-- ETAPA 2: LOADING -->
+        <div id="stepLoading" style="display: none;">
+            <div class="loading-screen"><div class="spinner"></div><div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div><div class="loading-message" id="loadingMessage">Inicializando TOUKA...</div></div>
+        </div>
+
+        <!-- ETAPA 3: VERIFICAÇÃO CONCLUÍDA -->
+        <div id="stepSuccess" style="display: none;">
+            <div class="success-area"><div class="verification-badge"><div class="badge-symbol">✓✓</div></div><div class="success-title">VERIFICAÇÃO CONCLUÍDA</div><div class="success-text">Sua conta foi verificada com sucesso! Agora acesse a comunidade ou adicione o bot.</div>
+            <div class="double-buttons"><a href="https://discord.gg/AWh8hhTpds" target="_blank" class="action-btn">🎧 ENTRAR NO SERVIDOR</a><a href="https://discord.com/oauth2/authorize?client_id=1514319138636431400&permissions=8&integration_type=0&scope=bot" target="_blank" class="action-btn">➕ ADICIONAR BOT</a></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE INFORMAÇÃO -->
+<div id="infoModal" class="modal-overlay"><div class="modal-content"><h3 id="modalTitle">Info</h3><p id="modalText">Carregando...</p><button class="close-modal" onclick="closeModal()">Fechar</button></div></div>
+
+<script>
+    // MÚSICA RELAXANTE SEMPRE LIGADA (ativa automaticamente)
+    let audioCtx = null;
+    let isMusicOn = false;
+    let musicIntervalId = null;
+    function initMusicAuto() {
+        if(audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.12;
+        gain.connect(audioCtx.destination);
+        function playTone(freq, duration) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const noteGain = audioCtx.createGain();
+            noteGain.gain.value = 0.1;
+            osc.connect(noteGain);
+            noteGain.connect(gain);
+            osc.start();
+            noteGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        }
+        const notes = [261.63, 329.63, 392.00, 293.66, 349.23, 440.00];
+        let idx = 0;
+        if(musicIntervalId) clearInterval(musicIntervalId);
+        musicIntervalId = setInterval(() => {
+            if(audioCtx && isMusicOn) {
+                playTone(notes[idx % notes.length], 2.2);
+                idx++;
+            }
+        }, 3400);
+        isMusicOn = true;
+        if(audioCtx.state === 'suspended') {
+            document.body.addEventListener('click', () => { audioCtx.resume(); }, { once: true });
+        } else { audioCtx.resume(); }
+    }
+    // ativar sempre
+    window.addEventListener('load', () => { initMusicAuto(); });
+    document.getElementById('musicIndicator').style.cursor = 'default';
+
+    // PARTÍCULAS
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    function createParticles() {
+        const p = [];
+        for(let i=0;i<150;i++) p.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*2+0.5, vx:(Math.random()-0.5)*0.3, vy:(Math.random()-0.5)*0.2, color:`rgba(220,60,60,${Math.random()*0.5+0.2})`});
+        return p;
+    }
+    function draw() {
+        if(!ctx) return;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        particles.forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=p.color; ctx.fill(); p.x+=p.vx; p.y+=p.vy; if(p.x<0) p.x=canvas.width; if(p.x>canvas.width) p.x=0; if(p.y<0) p.y=canvas.height; if(p.y>canvas.height) p.y=0; });
+        requestAnimationFrame(draw);
+    }
+    window.addEventListener('resize', ()=>{ resizeCanvas(); particles = createParticles(); });
+    resizeCanvas(); particles = createParticles(); draw();
+
+    // MODAL INFO
+    const modal = document.getElementById('infoModal');
+    function showModal(title, text) { document.getElementById('modalTitle').innerHTML = title; document.getElementById('modalText').innerHTML = text; modal.classList.add('active'); }
+    window.closeModal = () => modal.classList.remove('active');
+    document.querySelectorAll('.feature-card').forEach(card => {
+        card.addEventListener('click', (e) => { e.stopPropagation(); const info = card.getAttribute('data-info') || "Informações detalhadas em breve."; showModal(card.querySelector('h3')?.innerText || "TOUKA", info); });
+    });
+
+    // LÓGICA DE MINIGAMES + PREMIAÇÃO (pontos)
+    let points = 0;
+    const pointsSpan = document.getElementById('pointsValue');
+    function updatePointsUI() { pointsSpan.innerText = points; }
+    
+    // JOGO DA VELHA
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameActive = true;
+    const tttBoardDiv = document.getElementById('tttBoard');
+    const tttStatus = document.getElementById('tttStatus');
+    const tttReward = document.getElementById('tttReward');
+    function renderTTT() {
+        tttBoardDiv.innerHTML = '';
+        board.forEach((val, idx) => {
+            const cell = document.createElement('div');
+            cell.classList.add('ttt-cell');
+            cell.innerText = val || '';
+            cell.addEventListener('click', () => makeMove(idx));
+            tttBoardDiv.appendChild(cell);
+        });
+    }
+    function checkWinner() { const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; for(let w of wins) { if(board[w[0]] && board[w[0]]===board[w[1]] && board[w[1]]===board[w[2]]) return board[w[0]]; } return board.includes(null) ? null : 'T'; }
+    function makeMove(idx) {
+        if(!gameActive || board[idx]) return;
+        board[idx] = currentPlayer;
+        renderTTT();
+        const winner = checkWinner();
+        if(winner === 'X') { tttStatus.innerText = 'X venceu! +5 pontos!'; gameActive=false; points+=5; updatePointsUI(); tttReward.innerText = '✨ Você ganhou 5 pontos! ✨'; return; }
+        if(winner === 'O') { tttStatus.innerText = 'O venceu! +5 pontos!'; gameActive=false; points+=5; updatePointsUI(); tttReward.innerText = '✨ Você ganhou 5 pontos! ✨'; return; }
+        if(winner === 'T') { tttStatus.innerText = 'Empate! 0 pontos.'; gameActive=false; tttReward.innerText = '🤝 Tente novamente!'; return; }
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        tttStatus.innerText = `Vez do ${currentPlayer}`;
+    }
+    document.getElementById('resetTTT').addEventListener('click', () => { board = Array(9).fill(null); currentPlayer='X'; gameActive=true; tttStatus.innerText='Sua vez!'; tttReward.innerText=''; renderTTT(); });
+    renderTTT();
+
+    // ROLETA
+    const rouletteResultDiv = document.getElementById('rouletteResult');
+    const spinBtn = document.getElementById('spinRoulette');
+    const rouletteWheel = document.getElementById('rouletteWheel');
+    function spinRoulette() {
+        const prizes = [1,2,3,5,8,10,15,20,0,0,0,5,7,12,18,25, "🎁 ITEM ESPECIAL +10pts", "🔥 BÔNUS +15"];
+        const randomPrize = prizes[Math.floor(Math.random() * prizes.length)];
+        let prizeValue = 0;
+        let msg = '';
+        if(typeof randomPrize === 'number') { prizeValue = randomPrize; msg = `Você ganhou ${prizeValue} pontos!`; points += prizeValue; }
+        else if(randomPrize.includes('ITEM')) { prizeValue = 10; msg = randomPrize + " +10 pontos!"; points+=10; }
+        else if(randomPrize.includes('BÔNUS')) { prizeValue = 15; msg = randomPrize + " +15 pontos!"; points+=15; }
+        updatePointsUI();
+        rouletteResultDiv.innerHTML = `🎉 ${msg} 🎉`;
+        rouletteWheel.innerHTML = `🎲 ${typeof randomPrize === 'number' ? randomPrize+'pts' : '⭐'}`;
+        setTimeout(() => { rouletteWheel.innerHTML = '🎁 GIRAR'; }, 1500);
+    }
+    spinBtn.addEventListener('click', spinRoulette);
+    
+    // FLUXO DE VERIFICAÇÃO
+    const stepWelcomeDiv = document.getElementById('stepWelcome');
+    const stepLoadingDiv = document.getElementById('stepLoading');
+    const stepSuccessDiv = document.getElementById('stepSuccess');
+    const continueBtn = document.getElementById('continueBtn');
+    const termsChk = document.getElementById('termsCheckbox');
+    const guidelinesChk = document.getElementById('guidelinesCheckbox');
+    const progressFill = document.getElementById('progressFill');
+    const loadingMsg = document.getElementById('loadingMessage');
+    function updateBtn() { continueBtn.disabled = !(termsChk.checked && guidelinesChk.checked); }
+    termsChk.addEventListener('change', updateBtn);
+    guidelinesChk.addEventListener('change', updateBtn);
+    updateBtn();
+
+    function showStep(step) {
+        stepWelcomeDiv.style.display = 'none'; stepLoadingDiv.style.display = 'none'; stepSuccessDiv.style.display = 'none';
+        if(step==='welcome') stepWelcomeDiv.style.display = 'block';
+        if(step==='loading') stepLoadingDiv.style.display = 'block';
+        if(step==='success') stepSuccessDiv.style.display = 'block';
+    }
+    let loadInterval = null;
+    function startLoading() {
+        let prog = 0;
+        const texts = ["Inicializando TOUKA Core", "Verificando Anti-Raid", "Carregando Minigames", "Pronto!"];
+        let idxMsg=0;
+        progressFill.style.width='0%';
+        loadingMsg.innerText = texts[0];
+        loadInterval = setInterval(()=>{
+            prog += 3.33;
+            if(prog>=100) { prog=100; progressFill.style.width='100%'; clearInterval(loadInterval); showStep('success'); }
+            else { progressFill.style.width = prog+'%'; }
+            if(prog>25 && idxMsg<1) { idxMsg=1; loadingMsg.innerText=texts[1]; }
+            if(prog>55 && idxMsg<2) { idxMsg=2; loadingMsg.innerText=texts[2]; }
+            if(prog>85 && idxMsg<3) { idxMsg=3; loadingMsg.innerText=texts[3]; }
+        }, 90);
+    }
+    continueBtn.addEventListener('click', ()=>{
+        if(!termsChk.checked || !guidelinesChk.checked) return;
+        showStep('loading');
+        startLoading();
+    });
+    document.getElementById('backToWelcomeBtn').addEventListener('click', ()=>{ if(loadInterval) clearInterval(loadInterval); showStep('welcome'); });
+    document.getElementById('homeLogoBtn').addEventListener('click', ()=>{ if(loadInterval) clearInterval(loadInterval); showStep('welcome'); });
+    showStep('welcome');
+</script>
+</body>
+</html>
